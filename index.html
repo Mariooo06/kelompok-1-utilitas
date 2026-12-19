@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Simulasi 3D Utilitas Air: Hulu, Umum & Pemadam</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#e8eff6;--mut:#93a4b3;--line:#2a3a4b;--pri:#3d6bff;--bad:#ff4d4d;--ok:#4cd07d;--card:rgba(15,24,35,.84)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:#0d141c}
+#c{position:fixed;inset:0}
+.card{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 30px rgba(0,0,0,.45);border-radius:16px}
+#panel{position:fixed;right:14px;top:14px;bottom:14px;width:318px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+h3{font-size:14px;margin:0 0 6px}
+.sub,.mut{color:var(--mut);font-size:12px;margin:3px 0 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 12px;font-weight:600;background:#1f3042;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid #8fa7ff;outline-offset:2px}
+button.pri{background:var(--pri);color:#fff}
+#run{width:100%;font-size:15px;padding:13px;background:transparent;color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+#run.off{background:var(--pri);color:#fff;box-shadow:none}
+.lab{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--pri)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ro{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#122030}
+.ro span{display:block;font-size:11.5px;color:var(--mut)}
+.ro b{font-size:19px;font-variant-numeric:tabular-nums}.ro small{font-size:12px;color:var(--mut)}
+.sc{display:grid;gap:8px}
+.sc button.act{background:var(--bad);color:#fff}
+#ex{margin-top:10px;font-size:13px}#ex p{margin:5px 0}#ex ol{margin:4px 0 8px;padding-left:18px}
+.stat{font-weight:600;color:var(--pri)}.row{display:flex;gap:8px}
+.lg{display:grid;gap:5px;font-size:12.5px}.lg i{display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:8px;vertical-align:middle}
+.tip{font-size:12px;color:var(--mut)}
+#info{position:fixed;left:14px;top:14px;width:320px;max-height:calc(100% - 28px);overflow:auto;padding:16px}
+#info h2{margin:4px 0 8px;font-size:18px;line-height:1.25}
+.tg{display:inline-block;background:var(--pri);color:#fff;border-radius:8px;padding:2px 9px;font-weight:800}
+.chip{float:right;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;background:#12301f;color:var(--ok)}
+.chip.bad{background:#3a1517;color:var(--bad)}.chip.mut{background:#1f3042;color:var(--mut)}
+#info dl{margin:10px 0 0}#info dt{font-size:11.5px;color:var(--mut);margin-top:9px}#info dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#x{position:absolute;right:10px;top:10px;padding:4px 9px}
+#alarm{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:30px;background:var(--bad);color:#fff;font-weight:700;box-shadow:0 8px 24px rgba(198,40,40,.4);animation:bl 1s infinite alternate;z-index:5;max-width:calc(100% - 700px);text-align:center}
+#alarm.fix{background:#e08a00;animation:none}
+@keyframes bl{to{filter:brightness(1.25)}}
+#tools{position:fixed;left:14px;bottom:14px;display:flex;gap:8px;z-index:6}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+#vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 130px 25px rgba(255,40,40,.55);animation:bl 1s infinite alternate;z-index:4}
+.nopanel #panel{display:none}#exit{display:none}.imm #panel,.imm #info{display:none}.imm #tools button{display:none}.imm #tools #exit{display:block}
+.imm #tools{bottom:12px!important;left:50%!important;right:auto!important;transform:translateX(-50%)}
+@media(max-width:900px){#alarm{max-width:calc(100% - 32px);top:auto;bottom:calc(46vh + 20px)}}
+@media(max-width:760px){
+#panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:44vh;padding:12px;gap:12px}
+#info{left:8px;right:8px;top:8px;width:auto;max-height:36vh}
+#tools{bottom:calc(44vh + 18px);left:8px;right:8px;flex-wrap:wrap;justify-content:flex-start}.nopanel #tools{bottom:12px}}
+@media(prefers-reduced-motion:reduce){#alarm{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="c"></div>
+<aside id="panel" class="card">
+  <div><h1>Simulasi 3D Utilitas Air</h1><p class="sub">Air hulu, air umum & pemadam. Teknik Kimia, Universitas AKPRIND Indonesia</p></div>
+  <div>
+    <button id="run">Stop sistem</button>
+    <div style="margin-top:14px"><div class="lab"><label for="load">Beban operasi</label><span id="lv">100%</span></div>
+    <input id="load" type="range" min="50" max="100" step="1" value="100"></div>
+  </div>
+  <div class="grid">
+    <div class="ro"><span>Laju alir total</span><b id="rq">0</b> <small>m³/jam</small></div>
+    <div class="ro"><span>Tekanan header PU-02</span><b id="rp">0</b> <small>bar</small></div>
+    <div class="ro"><span>Suhu air</span><b id="rt">0</b> <small>°C</small></div>
+    <div class="ro"><span>ΔP sand filter SP-01</span><b id="rd">0</b> <small>bar</small></div>
+  </div>
+  <div>
+    <h3>Mode Troubleshooting</h3><p class="mut" style="margin:0 0 8px">Pilih gangguan: alat berkedip merah, layar berpendar, lalu baca dampak dan solusinya.</p>
+    <div class="sc"><button id="sA">Skenario A: sand filter jenuh</button><button id="sB">Skenario B: PLN padam</button><button id="hy">Uji hydrant: mati</button></div>
+    <div id="ex"></div>
+  </div>
+  <div><h3>Kode warna pipa</h3><div class="lg" id="lg"></div></div>
+  <p class="tip">Klik alat atau labelnya untuk melihat spesifikasi. Seret untuk memutar, scroll atau cubit untuk zoom, klik kanan atau dua jari untuk menggeser. Data operasi adalah asumsi desain; sesuaikan dengan data tugas.</p>
+</aside>
+<div id="alarm" hidden></div>
+<section id="info" class="card" hidden></section>
+<video id="cam" autoplay playsinline muted hidden></video>
+<div id="vig" hidden></div>
+<div id="tools"><button id="pn">Panel</button><button id="fs">Layar penuh</button><button id="vr">VR</button><button id="ar">AR</button><button id="home">Reset kamera</button><button id="exit" class="pri">Keluar VR/AR</button></div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {StereoEffect} from 'three/addons/effects/StereoEffect.js';
+const $=s=>document.querySelector(s);
+
+/* ---------- Fluida: [warna pipa, warna partikel, nama] ---------- */
+const FL={raw:[0x1B7F3B,0xd8b878,'Air baku (keruh)'],clar:[0x43A047,0xdcec9a,'Air terklarifikasi / filtrat'],clean:[0x81C784,0xf0fff4,'Air bersih / air umum'],
+fire:[0xD32F2F,0xff9e9e,'Air pemadam (hydrant)'],chem:[0xF57C00,0xffd180,'Bahan kimia (tawas, NaOCl, kaporit)'],
+sludge:[0x424242,0xa89c8e,'Lumpur & air cucian ke UPL'],back:[0x81C784,0xb4f4ff,'Air backwash (aliran balik)']};
+$('#lg').innerHTML=Object.values(FL).map(f=>`<div><i style="background:#${f[0].toString(16).padStart(6,'0')}"></i>${f[2]}</div>`).join('');
+
+/* ---------- Data alat (asumsi desain) ---------- */
+const D={
+SUNGAI:{n:'Sungai (sumber air baku)',f:'Sumber air baku untuk seluruh sistem utilitas.',k:'27–30 °C, kekeruhan 100–300 NTU, tekanan atmosferik',c:'Debit tersedia ± 300 m³/jam',pipe:'L-01',q:120},
+'PU-01':{n:'Pompa intake',f:'Memompa air sungai ke bak penampung BU-01.',k:'Discharge 2,0 bar, 28 °C',c:'120 m³/jam, head 20 m, 11 kW',pipe:'L-02',q:120,p:2},
+'BU-01':{n:'Bak penampung air baku',f:'Penyangga air baku sekaligus cadangan air pemadam.',k:'Atmosferik, 28 °C',c:'600 m³ (cadangan pemadam 300 m³)',lv:1},
+'PU-FF':{n:'Pompa pemadam (hydrant)',f:'Menyuplai jalur pemadam kebakaran dari BU-01. Siaga dan tetap hidup saat listrik PLN padam.',k:'Discharge 7 bar, penggerak diesel',c:'150 m³/jam, head 80 m',pipe:'fi2',q:150,p:7,sb:1},
+'HY-01':{n:'Hydrant pilar 1',f:'Titik sambung selang pemadam kebakaran.',k:'Tekanan jalur 7 bar',c:'75 m³/jam per hydrant',pipe:'fi2',q:75,sb:1},
+'HY-02':{n:'Hydrant pilar 2',f:'Titik sambung selang pemadam kebakaran.',k:'Tekanan jalur 7 bar',c:'75 m³/jam per hydrant',pipe:'fi3',q:75,sb:1},
+'PU-02':{n:'Pompa umpan clarifier',f:'Memompa air baku dari BU-01 ke clarifier CL-01.',k:'Discharge 3,0 bar, 28 °C',c:'120 m³/jam, head 30 m, 15 kW',pipe:'L-05',q:120,p:3},
+'TU-01':{n:'Tangki dosing tawas Al₂(SO₄)₃',f:'Menyuntikkan koagulan agar partikel koloid menggumpal menjadi flok.',k:'Larutan 10%, dosis ± 40 ppm',c:'Volume 2 m³, dosing 48 L/jam',pipe:'chem1',q:48,u:'L/jam'},
+'TU-02':{n:'Tangki dosing NaOCl',f:'Oksidasi awal dan desinfeksi air baku di clarifier.',k:'Larutan 10% klor aktif, dosis ± 3 ppm',c:'Volume 1 m³, dosing 4 L/jam',pipe:'chem2',q:4,u:'L/jam'},
+'CL-01':{n:'Clarifier',f:'Koagulasi, flokulasi, dan sedimentasi. Air jernih mengalir lewat overflow, lumpur dibuang dari dasar ke UPL.',k:'Atmosferik, waktu tinggal ± 2 jam, kekeruhan keluar < 10 NTU',c:'250 m³, 120 m³/jam',pipe:'ov',q:120},
+'SP-01':{n:'Sand filter 1',f:'Menyaring sisa flok dan partikel halus. Dicuci balik bila ΔP tinggi.',k:'Laju filtrasi 10 m/jam, backwash bila ΔP > 0,8 bar',c:'60 m³/jam, diameter 2,8 m',pipe:'f1',q:60,dp:1},
+'SP-02':{n:'Sand filter 2',f:'Paralel dengan SP-01; menyaring sisa flok dan partikel halus.',k:'Laju filtrasi 10 m/jam, backwash bila ΔP > 0,8 bar',c:'60 m³/jam, diameter 2,8 m',pipe:'f2',q:60,dp:1},
+'P-105':{n:'Pompa backwash sand filter',f:'Mengalirkan air bersih dari BU-02 berlawanan arah ke dasar filter untuk mencuci pasir.',k:'Discharge 1,5 bar, durasi ± 10 menit',c:'180 m³/jam, 7,5 kW',pipe:'bw1',q:180,p:1.5,sb:1},
+'UPL':{n:'Unit pengolahan limbah',f:'Menampung lumpur clarifier dan air cucian filter sebelum diolah.',k:'Atmosferik, aliran intermiten',c:'± 20 m³/jam saat blowdown atau backwash'},
+'PU-03':{n:'Pompa filtrat',f:'Memompa filtrat sand filter ke bak air bersih BU-02.',k:'Discharge 1,5 bar',c:'120 m³/jam, 7,5 kW',pipe:'f3',q:120,p:1.5},
+'BU-02':{n:'Bak air bersih',f:'Menampung air terfilter; sumber air backwash dan umpan BU-03.',k:'Atmosferik, 28 °C, kekeruhan < 1 NTU',c:'300 m³',lv:1},
+'PU-04':{n:'Pompa air bersih',f:'Memompa air bersih dari BU-02 ke BU-03.',k:'Discharge 3,0 bar',c:'100 m³/jam, 11 kW',pipe:'c2',q:100,p:3},
+'TU-03':{n:'Tangki dosing kaporit',f:'Desinfektan akhir sebelum air masuk BU-03.',k:'Larutan kaporit 1%, sisa klor 0,3–0,5 mg/L',c:'Volume 1 m³, dosing 30 L/jam',pipe:'kap',q:30,u:'L/jam'},
+'BU-03':{n:'Bak air minum / sanitasi',f:'Menampung air terdesinfeksi untuk didistribusikan ke pengguna.',k:'Atmosferik, sisa klor 0,3–0,5 mg/L',c:'150 m³',lv:1},
+USR:{n:'Pengguna air umum',f:'Titik konsumsi air sanitasi dan keperluan umum pabrik.',k:'Tekanan layanan 2 bar',c:'Kebutuhan 100 m³/jam',pipe:'u',q:100},
+'GS-01':{n:'Genset dan panel ATS',f:'Pasokan listrik cadangan. ATS memindahkan beban dari PLN ke genset saat padam.',k:'380 V, 50 Hz, waktu transfer < 10 detik',c:'250 kVA, diesel'}
+};
+
+/* ---------- Scene ---------- */
+let effect=null;const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
+$('#c').appendChild(renderer.domElement);
+const scene=new THREE.Scene();const BG=new THREE.Color(0x0d141c),FOG=new THREE.Fog(0x0d141c,140,300);scene.background=BG;scene.fog=FOG;
+const cam=new THREE.PerspectiveCamera(45,1,.5,600);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.48;ctl.minDistance=8;ctl.maxDistance=170;
+const home=()=>{const m=innerWidth<760?1.5:1;cam.position.set(6,50*m,78*m);ctl.target.set(5,0,0)};home();$('#home').onclick=home;
+scene.add(new THREE.HemisphereLight(0xbcd4ff,0x1a2430,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,1.8);sun.position.set(35,70,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-80,right:80,top:60,bottom:-60,near:10,far:200});scene.add(sun);
+function fit(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();if(effect)effect.setSize(innerWidth,innerHeight)}addEventListener('resize',fit);fit();
+
+const M=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.4,metalness:.25,...o});
+const box=(w,h,d,c,x=0,y=0,z=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);return m};
+const cyl=(r,h,c,x=0,y=0,z=0,s=32)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,s),M(c));m.position.set(x,y,z);return m};
+const gr=new THREE.Mesh(new THREE.CylinderGeometry(78,78,.4,96),M(0x222b36,{roughness:.9,metalness:0}));gr.position.set(5,-.2,0);gr.receiveShadow=true;scene.add(gr);
+const grid=new THREE.GridHelper(170,68,0x34465a,0x2a394a);grid.position.set(5,.03,0);scene.add(grid);
+
+
+const picks=[],G={};
+function label(t){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');
+x.fillStyle='rgba(14,24,36,.93)';x.strokeStyle='#5b8cff';x.lineWidth=5;x.beginPath();x.roundRect(6,6,244,84,22);x.fill();x.stroke();
+x.fillStyle='#e8f0f8';x.font='700 44px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,50);
+const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(6.4,2.4,1);s.renderOrder=9;return s}
+function reg(tag,g,x,z,ly,txt,ry=0){g.position.set(x,0,z);g.rotation.y=ry;g.userData.tag=tag;
+g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});scene.add(g);picks.push(g);G[tag]=g;
+const s=label(txt||tag);s.position.set(x,ly,z);s.userData.tag=tag;g.userData.lab=s.material;scene.add(s);picks.push(s)}
+
+/* ---------- Model alat ---------- */
+function pump(tag,x,z,ry=0){const g=new THREE.Group(),hx=m=>(m.rotation.z=Math.PI/2,m),mot=hx(cyl(.65,1.8,0x2449c9,-.7,.95,0,24));
+g.add(box(3.4,.3,1.8,0x37474f,0,.15,0),mot,hx(cyl(.8,.9,0x455a64,1,.95,0,24)));
+const sp=new THREE.Group();sp.position.set(-1.7,.95,0);sp.add(hx(cyl(.55,.1,0x44566a,0,0,0,24)),box(.08,1.1,.14,0xcfd8dc),box(.08,.14,1.1,0xcfd8dc));g.add(sp);
+g.userData.spin=sp;g.userData.blink=mot.material;reg(tag,g,x,z,2.9,tag,ry)}
+function tu(tag,x,z){const g=new THREE.Group(),band=cyl(1.33,.5,0xF57C00,0,2.7);
+g.add(cyl(1.3,3.6,0xeceff1,0,1.8),band,cyl(1,.15,0x44566a,0,3.68),box(.9,.9,.9,0x2449c9,2,.45,0));g.userData.blink=band.material;reg(tag,g,x,z,5.2)}
+function basin(tag,x,z,w,d,wc,txt){const g=new THREE.Group(),c=0x5a6e82;
+g.add(box(w,.2,d,0x44566a,0,.1,0),box(w,3.2,.3,c,0,1.6,d/2-.15),box(w,3.2,.3,c,0,1.6,-d/2+.15),box(.3,3.2,d-.6,c,w/2-.15,1.6,0),box(.3,3.2,d-.6,c,-w/2+.15,1.6,0));
+const wt=box(w-.6,1,d-.6,wc);wt.material.transparent=true;wt.material.opacity=.9;g.add(wt);g.userData.water=wt;reg(tag,g,x,z,4.8,txt)}
+function sf(tag,x,z){const g=new THREE.Group(),b=cyl(1.8,5,0x9aa7b4,0,2.7);
+const dome=new THREE.Mesh(new THREE.SphereGeometry(1.8,32,12,0,Math.PI*2,0,Math.PI/2),b.material);dome.position.y=5.2;dome.scale.y=.4;
+g.add(b,dome,cyl(1.83,.3,0x2449c9,0,1.5),box(.3,.3,.3,0x37474f,1.4,.15,1.2),box(.3,.3,.3,0x37474f,-1.4,.15,1.2),box(.3,.3,.3,0x37474f,0,.15,-1.7));
+g.userData.blink=b.material;reg(tag,g,x,z,8.2)}
+function hy(tag,x,z){const g=new THREE.Group(),h=0xD32F2F;g.add(cyl(.35,1.6,h,0,.8),new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),M(h)),cyl(.14,.6,0xcfd8dc,.4,1.1,0,12),cyl(.14,.6,0xcfd8dc,-.4,1.1,0,12));
+g.children[1].position.y=1.65;g.children[2].rotation.z=g.children[3].rotation.z=Math.PI/2;reg(tag,g,x,z,3.4)}
+
+// river
+{const g=new THREE.Group();g.add(box(6,.3,26,0x8fae7e,0,.15,0),box(4,.3,24,0x8a7a52,0,.4,0));reg('SUNGAI',g,-38,0,3.2,'Sungai')}
+pump('PU-01',-28,0);basin('BU-01',-17,0,8,6,0x9c8a5a);pump('PU-02',-8,0);
+pump('PU-FF',-17,8,-Math.PI/2);hy('HY-01',-26,14);hy('HY-02',-8,14);
+tu('TU-01',-4,-10);tu('TU-02',4,-10);
+// clarifier
+{const g=new THREE.Group(),wall=new THREE.Mesh(new THREE.CylinderGeometry(4,4,3,48,1,true),M(0x5a6e82,{side:THREE.DoubleSide}));wall.position.y=1.5;
+const water=cyl(3.85,.1,0xa8996a,0,2.55,0,48);water.material.transparent=true;water.material.opacity=.92;
+const rake=new THREE.Group();rake.position.y=1.2;rake.add(box(7.4,.12,.3,0x546e7a),box(.3,.12,3.6,0x546e7a));
+const ring=new THREE.Mesh(new THREE.TorusGeometry(4,.12,8,48),M(0x44566a));ring.rotation.x=Math.PI/2;ring.position.y=3;
+g.add(wall,cyl(4,.2,0x44566a,0,.1,0,48),water,cyl(.9,1.4,0xcfd8dc,0,2.3),cyl(.2,3.4,0x78909c,0,1.7),box(9,.15,.7,0x78909c,0,3.4,2),rake,ring);
+g.userData.rake=rake;reg('CL-01',g,0,0,8.6)}
+sf('SP-01',9,-4);sf('SP-02',9,4);
+pump('PU-03',16,0);basin('BU-02',24,0,8,6,0x6fb7a8);pump('P-105',21,-9,Math.PI);
+pump('PU-04',31,0);tu('TU-03',33,-9);basin('BU-03',38,0,7,6,0x7fd0d9);
+basin('UPL',12,15,6,4,0x4e4a43);
+{const g=new THREE.Group();g.add(box(5,3.5,6,0xeceff1,0,1.75,0),box(5.4,.3,6.4,0x546e7a,0,3.65,0),box(.1,2.2,1.4,0x2449c9,-2.5,1.1,0));reg('USR',g,48.5,0,5.4,'Pengguna')}
+{const g=new THREE.Group(),lamp=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12),M(0x777777));lamp.position.set(2,3,0);
+g.add(box(5,2.4,2.4,0xf2b01e,0,1.2,0),box(.4,1.6,.4,0x37474f,-1.6,3.2,0),lamp);g.userData.lamp=lamp.material;reg('GS-01',g,-30,-14,5)}
+
+/* ---------- Pipa + partikel ---------- */
+const R=.2,P={},plist=[],pg=new THREE.Group(),pm={};scene.add(pg);
+const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'#fff');g.addColorStop(.6,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function pipe(id,fl,by,pts){const v=pts.map(a=>new THREE.Vector3(...a)),mat=pm[fl]||(pm[fl]=new THREE.MeshStandardMaterial({color:FL[fl][0],transparent:true,opacity:.7,roughness:.3,emissive:FL[fl][0],emissiveIntensity:.25,depthWrite:false})),cum=[0];
+for(let i=1;i<v.length;i++)cum.push(cum[i-1]+v[i].distanceTo(v[i-1]));
+for(let i=0;i<v.length-1;i++){const d=v[i+1].clone().sub(v[i]),m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,d.length(),10),mat);
+m.position.copy(v[i]).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());pg.add(m);
+if(i>0){const s=new THREE.Mesh(new THREE.SphereGeometry(R,10,8),mat);s.position.copy(v[i]);pg.add(s)}}
+const L=cum[cum.length-1],n=Math.max(4,Math.round(L/1.4)),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+const pts3=new THREE.Points(geo,new THREE.PointsMaterial({color:FL[fl][1],size:.75,map:dot,transparent:true,depthWrite:false,alphaTest:.02}));pts3.frustumCulled=false;pg.add(pts3);
+P[id]={id,by,v,cum,L,n,pts:pts3,pos:geo.attributes.position,ph:Math.random()}; plist.push(P[id])}
+const raw='raw',cl='clar',cn='clean';
+pipe('L-01',raw,'PU-01',[[-37,1,0],[-29.6,1,0]]);
+pipe('L-02',raw,'PU-01',[[-26.4,1,0],[-21,1,0]]);
+pipe('L-03',raw,'PU-02',[[-13,1,0],[-9.6,1,0]]);
+pipe('L-05',raw,'PU-02',[[-6.4,1,0],[-6,1,0],[-6,5,0],[0,5,0],[0,3.2,0]]);
+pipe('chem1','chem','TU-01',[[-4,3.8,-10],[-4,6.2,-10],[-4,6.2,-1.2],[-1,6.2,-1.2],[-1,3.2,-1.2]]);
+pipe('chem2','chem','TU-02',[[4,3.8,-10],[4,6.2,-10],[4,6.2,-1.2],[1,6.2,-1.2],[1,3.2,-1.2]]);
+pipe('ov',cl,'PU-02',[[4,2.8,0],[6,2.8,0],[6,6.5,0]]);
+pipe('ov1',cl,'PU-02',[[6,6.5,0],[6,6.5,-4],[9,6.5,-4],[9,5.6,-4]]);
+pipe('ov2',cl,'PU-02',[[6,6.5,0],[6,6.5,4],[9,6.5,4],[9,5.6,4]]);
+pipe('s1','sludge','PU-02',[[0,.5,4],[0,.5,15],[9,.5,15]]);
+pipe('f1',cl,'PU-03',[[10.8,1,-4],[13,1,-4],[13,1,0],[14.4,1,0]]);
+pipe('f2',cl,'PU-03',[[10.8,1,4],[13,1,4],[13,1,0]]);
+pipe('f3',cl,'PU-03',[[17.6,1,0],[20,1,0]]);
+pipe('bw1','back','P-105',[[24,1,-3],[24,1,-9],[22.6,1,-9]]);
+pipe('bw2','back','P-105',[[19.4,1,-9],[6.4,1,-9],[6.4,1,4],[7.2,1,4]]);
+pipe('bw3','back','P-105',[[6.4,1,-4],[7.2,1,-4]]);
+pipe('w1','sludge','P-105',[[10.8,5.2,-4],[11.8,5.2,-4],[11.8,5.2,12],[11.8,2,12],[11.8,2,13]]);
+pipe('w2','sludge','P-105',[[10.8,5.2,4],[11.8,5.2,4]]);
+pipe('c1',cn,'PU-04',[[28,1,0],[29.6,1,0]]);
+pipe('c2',cn,'PU-04',[[32.4,1,0],[34.5,1,0]]);
+pipe('kap','chem','TU-03',[[33,1,-7.7],[33,1,0]]);
+pipe('u',cn,'USR',[[41.5,1,0],[46,1,0]]);
+pipe('fi1','fire','PU-FF',[[-17,1,3],[-17,1,6.4]]);
+pipe('fi2','fire','PU-FF',[[-17,1,9.6],[-17,1,14],[-26,1,14]]);
+pipe('fi3','fire','PU-FF',[[-17,1,14],[-8,1,14]]);
+
+/* ---------- State ---------- */
+let sys=true,load=1,sc=null,ph='',tm=0,qi=0,gen=false,dp=.25;
+const st={},mod={},al=new Set(),lv={'BU-01':.8,'BU-02':.8,'BU-03':.8};
+const ELEC=['PU-01','PU-02','PU-03','PU-04','TU-01','TU-02','TU-03'],SEQ=['PU-01','PU-02','TU-01','TU-02','PU-03','PU-04','TU-03'];
+[...ELEC,'USR'].forEach(k=>st[k]={on:true});st['P-105']={on:false};st['PU-FF']={on:false};
+const F=id=>{const p=P[id];if(p.by==='PU-FF')return st['PU-FF'].on?1:0;return sys&&st[p.by].on?load*(mod[id]??1):0};
+const SPIN={'PU-01':'L-02','PU-02':'L-05','PU-03':'f3','PU-04':'c2','P-105':'bw1','PU-FF':'fi2'};
+
+/* ---------- Skenario ---------- */
+const SC={A:{t:'Skenario A: sand filter SP-01 jenuh',p:'ΔP SP-01 melewati 0,8 bar dan kekeruhan filtrat naik.',d:'Laju filtrat SP-01 turun, level BU-02 menurun, pasokan air umum terganggu dan kualitas air memburuk.',
+s:['Alihkan umpan ke SP-02','Backwash SP-01 dengan P-105: air BU-02 mengalir balik ke dasar filter lalu ke UPL','Bilas, lalu kembalikan SP-01 ke layanan']},
+B:{t:'Skenario B: PLN padam',p:'Listrik PLN putus.',d:'PU-01 sampai PU-04 dan pompa dosing berhenti: air baku tidak masuk, clarifier tidak terumpan, suplai air umum terhenti. Jalur pemadam harus tetap siap.',
+s:['ATS memindahkan beban ke genset','Pompa hydrant (diesel) tetap siap','Restart bertahap: PU-01, PU-02, dosing, PU-03, PU-04, dosing kaporit']}};
+function reset(){sc=null;ph='';for(const k in mod)delete mod[k];al.clear();ELEC.forEach(k=>st[k].on=true);st['P-105'].on=false;gen=false;renderSc()}
+function start(k){reset();sc=k;ph='fault';
+if(k==='A'){mod.ov1=.35;mod.f1=.3;al.add('SP-01')}else{ELEC.forEach(t=>{st[t].on=false;al.add(t)});al.add('GS-01')}renderSc()}
+function fix(){ph='fix';tm=0;qi=0;if(sc==='A'){mod.ov1=0;mod.f1=0;st['P-105'].on=true}else{gen=true;al.delete('GS-01')}renderSc()}
+function renderSc(){const e=$('#ex'),a=$('#alarm');$('#vig').hidden=ph!=='fault';$('#sA').classList.toggle('act',sc==='A');$('#sB').classList.toggle('act',sc==='B');
+if(!sc){e.innerHTML='<p class="mut">Pilih skenario untuk memicu gangguan, lalu lihat dampak dan penanganannya.</p>';a.hidden=true;return}
+const s=SC[sc];a.hidden=ph==='done';a.className=ph==='fix'?'fix':'';a.textContent=(ph==='fix'?'Solusi berjalan: ':'ALARM: ')+s.t;
+e.innerHTML=`<h3>${s.t}</h3><p><b>Pemicu.</b> ${s.p}</p><p><b>Dampak.</b> ${s.d}</p><b>Solusi</b><ol>${s.s.map(x=>`<li>${x}</li>`).join('')}</ol><p id="stat" class="stat"></p><div class="row">${ph==='fault'?'<button id="fix" class="pri">Jalankan solusi</button>':''}<button id="rst">Reset</button></div>`}
+function statText(){const s=$('#stat');if(!s)return;s.textContent=ph==='fault'?'Gangguan aktif. Amati alarm pada alat.':ph==='fix'?(sc==='A'?`Backwash SP-01 berjalan, sisa ${Math.max(0,Math.ceil(10-tm))} detik`:(gen?`Genset aktif. Restart: ${qi}/${SEQ.length} alat`:'')):'Selesai. Sistem kembali normal.'}
+$('#ex').onclick=e=>{if(e.target.id==='fix')fix();if(e.target.id==='rst')reset()};
+$('#sA').onclick=()=>sc==='A'?reset():start('A');$('#sB').onclick=()=>sc==='B'?reset():start('B');
+$('#hy').onclick=()=>{const o=st['PU-FF'].on=!st['PU-FF'].on;$('#hy').textContent='Uji hydrant: '+(o?'menyala':'mati')};
+$('#run').onclick=()=>{sys=!sys;$('#run').textContent=sys?'Stop sistem':'Start sistem';$('#run').classList.toggle('off',!sys)};
+$('#load').oninput=e=>{load=e.target.value/100;$('#lv').textContent=e.target.value+'%'};
+renderSc();
+
+/* ---------- Pop-up inspeksi ---------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let selTag=null,down=null;
+const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,64),new THREE.MeshBasicMaterial({color:0x2449c9,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.08;ring.visible=false;scene.add(ring);
+const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+const h=ray.intersectObjects(picks,true)[0];let o=h&&h.object;while(o&&!o.userData.tag)o=o.parent;sel(o?o.userData.tag:null)});
+function sel(t){selTag=t;$('#info').hidden=!t;ring.visible=!!t;if(!t)return;const b=new THREE.Box3().setFromObject(G[t]),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+const r=Math.max(s.x,s.z)/2+.7;ring.position.set(c.x,.08,c.z);ring.scale.set(r,r,1);info()}
+$('#info').onclick=e=>{if(e.target.id==='x')sel(null)};
+function info(){if(!selTag)return;const d=D[selTag],f=d.pipe?F(d.pipe):0,a=al.has(selTag);
+const s=a?['Alarm','bad']:d.pipe?(f>0?['Beroperasi','']:d.sb?['Siaga','mut']:['Berhenti','mut']):['Normal',''];
+let rows=`<dt>Kondisi operasi</dt><dd>${d.k}</dd><dt>Kapasitas</dt><dd>${d.c}</dd>`;
+if(d.pipe)rows+=`<dt>Laju alir (langsung)</dt><dd>${(d.q*f).toFixed(d.u?0:1)} ${d.u||'m³/jam'}</dd>`;
+if(d.p)rows+=`<dt>Tekanan discharge (langsung)</dt><dd>${f?(d.p*(.4+.6*f*f)).toFixed(2):'0,00'.replace(',','.')} bar</dd>`;
+if(d.lv)rows+=`<dt>Level air</dt><dd>${Math.round(lv[selTag]*100)}%</dd>`;
+if(d.dp)rows+=`<dt>ΔP filter</dt><dd>${(selTag==='SP-01'?dp:.25).toFixed(2)} bar</dd>`;
+$('#info').innerHTML=`<button id="x" aria-label="Tutup">✕</button><span class="tg">${selTag}</span> <span class="chip ${s[1]}">${s[0]}</span><h2>${d.n}</h2><p style="margin:0">${d.f}</p><dl>${rows}</dl>`}
+
+/* ---------- Loop ---------- */
+const clk=new THREE.Clock();let acc=0;const SPD=5,clamp=v=>Math.min(1,Math.max(.05,v));
+function tick(){requestAnimationFrame(tick);const dt=Math.min(clk.getDelta(),.1),t=clk.elapsedTime;
+// level
+lv['BU-01']=clamp(lv['BU-01']+.02*(F('L-02')-F('L-03'))*dt);
+lv['BU-02']=clamp(lv['BU-02']+.02*((F('f1')+F('f2'))/2-F('c1')-.8*F('bw1'))*dt);
+lv['BU-03']=clamp(lv['BU-03']+.02*(F('c2')-F('u'))*dt);
+for(const k of ['BU-01','BU-02','BU-03','UPL']){const w=G[k].userData.water,l=lv[k]??.55,h=2.8*l;w.scale.y=h;w.position.y=.2+h/2}
+// skenario
+const bwA=sc==='A'&&ph==='fix';dp+=(((sc==='A'&&ph==='fault')?.95:.25)-dp)*dt*(bwA?.35:.15);
+if(ph==='fix'){tm+=dt;if(sc==='A'&&tm>10){delete mod.ov1;delete mod.f1;st['P-105'].on=false;al.clear();ph='done';renderSc()}
+else if(sc==='B'&&gen&&tm>1.2*(qi+1)){if(qi<SEQ.length){st[SEQ[qi]].on=true;al.delete(SEQ[qi]);qi++}if(qi>=SEQ.length){al.clear();ph='done';renderSc()}}}
+// pipa
+for(const p of plist){const f=F(p.id),mv=f>0;p.ph=(p.ph+f*SPD*dt/p.L)%1;
+if(mv||!p.init){p.init=1;const a=p.pos.array;for(let i=0;i<p.n;i++){const d=((i/p.n+p.ph)%1)*p.L;let k=0;while(k<p.v.length-2&&d>p.cum[k+1])k++;
+const A=p.v[k],B=p.v[k+1],u=(d-p.cum[k])/(p.cum[k+1]-p.cum[k]);a[i*3]=A.x+(B.x-A.x)*u;a[i*3+1]=A.y+(B.y-A.y)*u;a[i*3+2]=A.z+(B.z-A.z)*u}p.pos.needsUpdate=true}
+const op=mv?1:.3;if(p.pts.material.opacity!==op)p.pts.material.opacity=op}
+// animasi alat
+for(const k in G){const g=G[k],u=g.userData;if(SPIN[k]&&u.spin)u.spin.rotation.x+=F(SPIN[k])*dt*14;
+if(u.rake)u.rake.rotation.y+=F('ov')*dt*.5;
+if(u.lab){const a=al.has(k),p=.5+.5*Math.sin(t*8),v=a?.3+.7*p:1;u.lab.color.setRGB(1,v,v)}
+if(u.blink){u.blink.emissive.setHex(0xff1a1a);u.blink.emissiveIntensity=al.has(k)?.3+.35*Math.sin(t*8):0}
+if(u.lamp){const bad=sc==='B'&&!gen&&ph!=='done',on=gen&&ph!=='done'&&sc==='B';u.lamp.color.setHex(bad?0xff2a2a:on?0x2ecc71:0x777777);u.lamp.emissive.setHex(bad?0xff2a2a:on?0x2ecc71:0);u.lamp.emissiveIntensity=bad?.6+.4*Math.sin(t*8):.8}}
+if(ring.visible)ring.material.opacity=.6+.35*Math.sin(t*4);
+// indikator
+acc+=dt;if(acc>.25){acc=0;const f=F('L-02'),h=F('L-05'),n=()=>(Math.random()-.5);
+$('#rq').textContent=(120*f).toFixed(0);$('#rp').textContent=h?(3*(.4+.6*h*h)+n()*.05).toFixed(2):'0.00';
+$('#rt').textContent=(27.8+(sys?1.4*load:0)+n()*.1).toFixed(1);$('#rd').textContent=dp.toFixed(2);statText();info()}
+if(mode&&gotEv)gyroQ(cam.quaternion);else ctl.update();effect?effect.render(scene,cam):renderer.render(scene,cam)}
+/* ---------- Layar penuh, VR (kacamata kardus), AR (kamera) ---------- */
+let mode='',stream=null,gotEv=false,a0=null;const dev={a:0,b:0,g:0},_e=new THREE.Euler(),_q=new THREE.Quaternion(),_q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),_z=new THREE.Vector3(0,0,1),rad=THREE.MathUtils.degToRad;
+addEventListener('deviceorientation',e=>{if(e.alpha==null)return;gotEv=true;dev.a=e.alpha;dev.b=e.beta;dev.g=e.gamma});
+function gyroQ(q){if(a0===null)a0=dev.a;_e.set(rad(dev.b),rad(dev.a-a0),-rad(dev.g),'YXZ');q.setFromEuler(_e).multiply(_q1).multiply(_q.setFromAxisAngle(_z,-rad(screen.orientation?screen.orientation.angle:0)))}
+$('#pn').onclick=()=>document.body.classList.toggle('nopanel');
+$('#fs').onclick=()=>{const d=document,e=d.documentElement,on=d.fullscreenElement||d.webkitFullscreenElement;
+if(on)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else if(e.requestFullscreen||e.webkitRequestFullscreen)(e.requestFullscreen||e.webkitRequestFullscreen).call(e);
+else{document.body.classList.add('nopanel');alert('Browser ini tidak mendukung layar penuh. Di iPhone: Bagikan > Tambah ke Layar Utama, lalu buka dari ikon tersebut.')}};
+async function enter(m){exit();if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch(e){}}
+mode=m;a0=null;document.body.classList.add('imm');cam.position.set(5,4,48);ctl.target.set(5,3,0);
+if(m==='ar'){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('#cam');v.srcObject=stream;v.hidden=false;scene.background=null;scene.fog=null;gr.visible=grid.visible=false}
+catch(e){alert('Kamera tidak bisa dibuka. Pakai alamat HTTPS (GitHub Pages) dan izinkan akses kamera.');exit();return}}
+else{effect=new StereoEffect(renderer);effect.setEyeSeparation(1);effect.setSize(innerWidth,innerHeight)}
+const d=document.documentElement;try{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(e){}try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
+function exit(){if(!mode)return;mode='';document.body.classList.remove('imm');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#cam').hidden=true;
+scene.background=BG;scene.fog=FOG;gr.visible=grid.visible=true;effect=null;fit();home();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$('#vr').onclick=()=>enter('vr');$('#ar').onclick=()=>enter('ar');$('#exit').onclick=exit;
+tick();
+</script>
+</body>
+</html>
